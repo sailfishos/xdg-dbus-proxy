@@ -20,11 +20,11 @@ pid, uid, and other details about the connected client.
 D-Bus policy configuration allowing/denying such method calls to be made
 is assumed to be defined elsewhere.
 ---
- flatpak-proxy.c | 146 +++++++++++++++++++++++++++++++++++++++++++++++-
- 1 file changed, 145 insertions(+), 1 deletion(-)
+ flatpak-proxy.c | 145 +++++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 144 insertions(+), 1 deletion(-)
 
 diff --git a/flatpak-proxy.c b/flatpak-proxy.c
-index 10a6e030dced28f0c81a840ac3db84ce9e1803c5..9d01910243239889e93734bae8cf96df857e1311 100644
+index e32c7d35acd71a55096f800c4f145e581e9c6255..51e088f283cfe254948b510ebfcf7e896bf10a74 100644
 --- a/flatpak-proxy.c
 +++ b/flatpak-proxy.c
 @@ -20,6 +20,7 @@
@@ -35,7 +35,7 @@ index 10a6e030dced28f0c81a840ac3db84ce9e1803c5..9d01910243239889e93734bae8cf96df
  #include <unistd.h>
  #include <string.h>
  
-@@ -2643,6 +2644,145 @@ handle_deny:
+@@ -2834,6 +2835,145 @@ handle_deny:
      queue_initial_name_ops (client);
  }
  
@@ -178,19 +178,18 @@ index 10a6e030dced28f0c81a840ac3db84ce9e1803c5..9d01910243239889e93734bae8cf96df
 +  return TRUE;
 +}
 +
- static void
- got_buffer_from_bus (FlatpakProxyClient *client, ProxySide *side, Buffer *buffer)
- {
-@@ -2672,7 +2812,11 @@ got_buffer_from_bus (FlatpakProxyClient *client, ProxySide *side, Buffer *buffer
+ /*
+  * Called when we received @buffer from the bus side of @client:
+  * it's an incoming message from the bus to the sandboxed client.
+@@ -2869,7 +3009,10 @@ got_buffer_from_bus (FlatpakProxyClient *client, ProxySide *side, Buffer *buffer
        if (client->proxy->log_messages)
          print_incoming_header (header);
  
--      if (header->has_reply_serial)
-+      if (handle_proxy_methods (client, header, buffer))
-+        {
+-      if (is_reply (header))
++      if (handle_proxy_methods (client, header, buffer)) {
 +          g_clear_pointer (&buffer, buffer_unref);
 +        }
-+      else if (header->has_reply_serial)
++      else if (is_reply (header))
          {
-           expected_reply = steal_expected_reply (get_other_side (side), header->reply_serial);
- 
+           /* If the client previously made a method call out to the bus
+            * with serial number n, we allow one reply to come from
